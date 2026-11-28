@@ -1,2 +1,7 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script lang="ts">
+import Gassensor from '#lib/components/Gassensor.svelte';
+</script>
+
+<div id="view-environment" class="px-4 sm:px-6 lg:px-8 py-6 max-w-6xl w-full mx-auto flex flex-col gap-7">
+    <Gassensor />
+</div>
