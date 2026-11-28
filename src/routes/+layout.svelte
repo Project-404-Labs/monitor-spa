@@ -2,6 +2,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Sidebar from '#lib/components/Sidebar.svelte';
+	import Topbar from '#lib/components/Topbar.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -13,7 +14,10 @@
 
 <div class="flex min-h-screen">
 	<Sidebar />
-	<main class="flex-1">
-		{@render children()}
-	</main>
+	<div class="flex flex-1 flex-col">
+		<Topbar />
+		<main class="flex-1">
+			{@render children()}
+		</main>
+	</div>
 </div>
