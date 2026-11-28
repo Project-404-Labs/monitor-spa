@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Sprout } from '@lucide/svelte';
+	import { Sprout , Heart} from '@lucide/svelte';
 </script>
 
 <div id="sidebar" class="h-screen w-64 bg-white text-black">
@@ -11,5 +11,9 @@
 			<h2 class="text-lg font-bold leading-tight" style="font-family: Inter;">GreenSense</h2>
 			<p class="text-xs text-gray-500">Greenhouse Monitor</p>
 		</div>
+	</div>
+	<div id="footer" class="absolute bottom-0 flex flex-col h-16 w-64 items-center justify-center border-r border-t border-gray-300 bg-gray-100">
+		<p class="text-xs text-gray-500">Made with <Heart class="inline-block text-red-500" /> by Project GreenSense</p>
+		<p class="text-xs text-gray-500">Session 2026-2027</p>
 	</div>
 </div>
