@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Sprout , Heart} from '@lucide/svelte';
+	import { Activity, Cpu, Sprout, Heart } from '@lucide/svelte';
+	import { page } from '$app/state';
 </script>
 
 <div id="sidebar" class="relative h-full w-64 shrink-0 bg-white text-black">
@@ -12,7 +13,18 @@
 			<p class="text-xs text-gray-500">Greenhouse Monitor</p>
 		</div>
 	</div>
-	<div id="footer" class="absolute bottom-0 flex flex-col h-16 w-64 items-center justify-center border-r border-t border-gray-300 bg-gray-100">
+	<nav aria-label="Main navigation" class="flex flex-col gap-3 px-3 py-3">
+		<a href="/monitor" class="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors {page.url.pathname === '/monitor' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+			<Activity class="size-4" />
+			<span>Monitor</span>
+		</a>
+		<a href="/devices" class="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors {page.url.pathname === '/devices' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+			<Cpu class="size-4" />
+			<span>Devices</span>
+		</a>
+	</nav>
+
+	<div id="footer" class="absolute bottom-0 flex h-16 w-64 flex-col items-center justify-center border-r border-t border-gray-300 bg-gray-100">
 		<p class="text-xs text-gray-500">Made with <Heart class="inline-block text-red-500" /> by Project GreenSense</p>
 		<p class="text-xs text-gray-500">Session 2026-2027</p>
 	</div>
