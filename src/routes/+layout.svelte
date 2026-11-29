@@ -12,11 +12,11 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<div class="flex min-h-screen">
+<div class="flex h-dvh overflow-hidden">
 	<Sidebar />
-	<div class="flex flex-1 flex-col">
+	<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 		<Topbar />
-		<main class="flex-1">
+		<main class="min-h-0 flex-1 overflow-y-auto scrollbar-none">
 			{@render children()}
 		</main>
 	</div>

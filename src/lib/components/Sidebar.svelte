@@ -2,7 +2,7 @@
 	import { Sprout , Heart} from '@lucide/svelte';
 </script>
 
-<div id="sidebar" class="h-screen w-64 bg-white text-black">
+<div id="sidebar" class="relative h-full w-64 shrink-0 bg-white text-black">
 	<div id="header" class="flex h-16 items-center justify-center gap-3 border-r border-b border-gray-300">
 		<span class="inline-flex size-10 items-center justify-center rounded-md bg-[#ECFDF5] outline-1 outline-[#B5F5D7]">
 			<Sprout color="#30A16B" />
