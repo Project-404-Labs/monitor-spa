@@ -14,11 +14,11 @@
 		</div>
 	</div>
 	<nav aria-label="Main navigation" class="flex flex-col gap-3 px-3 py-3">
-		<a href="/monitor" class="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors {page.url.pathname === '/monitor' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+		<a href="monitor-spa/monitor" class="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors {page.url.pathname === '/monitor' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
 			<Activity class="size-4" />
 			<span>Monitor</span>
 		</a>
-		<a href="/devices" class="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors {page.url.pathname === '/devices' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+		<a href="monitor-spa/devices" class="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors {page.url.pathname === '/devices' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
 			<Cpu class="size-4" />
 			<span>Devices</span>
 		</a>

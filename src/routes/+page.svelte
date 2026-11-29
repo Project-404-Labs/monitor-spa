@@ -4,7 +4,7 @@
 
     onMount(() => {
         if (!localStorage.getItem('token')) {
-            goto('/monitor', { replaceState: true });
+            goto('monitor-spa/monitor', { replaceState: true });
         }
     });
 </script>
