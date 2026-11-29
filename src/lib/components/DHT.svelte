@@ -120,6 +120,9 @@ onMount(() => {
                 <span id="dht11-temp-val" class="text-3xl font-bold text-slate-900 font-mono">25.2</span>
                 <span class="unit-temp-symbol text-sm font-semibold text-slate-500">°C</span>
             </div>
+            <p class="mt-1 text-xs text-slate-400">
+              Feels like <span class="font-medium text-slate-500">27.5°C</span>
+            </p>
         </div>
         <div class="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 sm:p-5 xl:col-span-4">
             <div class="flex items-center justify-between">
