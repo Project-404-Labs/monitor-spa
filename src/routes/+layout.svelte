@@ -1,9 +1,22 @@
 <script lang="ts">
-	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
-	import Sidebar from '#lib/components/Sidebar.svelte';
-	import Topbar from '#lib/components/Topbar.svelte';
-	import type { LayoutProps } from './$types';
+import './layout.css';
+import favicon from '#lib/assets/favicon.svg';
+import Sidebar from '#lib/components/Sidebar.svelte';
+import Topbar from '#lib/components/Topbar.svelte';
+import type { LayoutProps } from './$types';
+import { onNavigate } from '$app/navigation';
+
+  onNavigate((navigation) => {
+    // Fallback for browsers that don't support View Transitions
+    if (!document.startViewTransition) return;
+
+    return new Promise((resolve) => {
+      document.startViewTransition(async () => {
+        resolve();
+        await navigation.complete;
+      });
+    });
+  });
 
 	let { children }: LayoutProps = $props();
 </script>
