@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import {
 		Check,
 		CircuitBoard,
@@ -11,189 +10,32 @@
 		Unplug,
 		Usb
 	} from '@lucide/svelte';
+	import { globalManager } from '#lib';
 
-	type SerialPortInfo = {
-		usbVendorId?: number;
-		usbProductId?: number;
-	};
+	const supported = $derived(globalManager.supported);
+	const ports = $derived(globalManager.ports);
+	const selectedPort = $derived(globalManager.selectedPort);
+	const selectedPortId = $derived(globalManager.selectedPortId);
+	const connectedPortId = $derived(globalManager.connectedPortId);
+	const connectionState = $derived(globalManager.connectionState);
+	const requesting = $derived(globalManager.requesting);
+	const errorMessage = $derived(globalManager.errorMessage);
+	const selectedChip = $derived(globalManager.selectedChip);
+	const selectedVidPid = $derived(globalManager.selectedVidPid);
+	const isConnected = $derived(globalManager.isConnected);
+	const baudRate = $derived(globalManager.baudRate);
 
-	type SerialPort = {
-		open(options: { baudRate: number }): Promise<void>;
-		close(): Promise<void>;
-		getInfo(): SerialPortInfo;
-	};
-
-	type SerialConnectionEvent = Event & { port?: SerialPort };
-
-	type Serial = {
-		requestPort(options?: {
-			filters?: { usbVendorId: number; usbProductId?: number }[];
-		}): Promise<SerialPort>;
-		getPorts(): Promise<SerialPort[]>;
-		addEventListener(type: 'connect' | 'disconnect', listener: (event: Event) => void): void;
-		removeEventListener(type: 'connect' | 'disconnect', listener: (event: Event) => void): void;
-	};
-
-	type PortEntry = {
-		id: string;
-		name: string;
-		port: SerialPort;
-		info: SerialPortInfo;
-	};
-
-	type ConnectionState = 'idle' | 'connecting' | 'connected' | 'disconnecting';
-
-	const USB_CHIPS: Record<string, string> = {
-		'10c4:ea60': 'CP210x USB to UART',
-		'1a86:7523': 'CH340 USB to UART',
-		'1a86:55d4': 'CH9102 USB to UART',
-		'0403:6001': 'FTDI FT232R',
-		'303a:0002': 'ESP32-S2 USB Serial/JTAG',
-		'303a:1001': 'ESP32 USB Serial/JTAG'
-	};
-
-	const SERIAL_BAUD_RATE = 115200;
-
-	let serial: Serial | undefined;
-	let supported = $state<boolean | null>(null);
-	let ports = $state.raw<PortEntry[]>([]);
-	let selectedPortId = $state<string | null>(null);
-	let connectedPortId = $state<string | null>(null);
-	let connectionState = $state<ConnectionState>('idle');
-	let requesting = $state(false);
-	let errorMessage = $state<string | null>(null);
-	let portSequence = 0;
-
-	const selectedPort = $derived(ports.find((entry) => entry.id === selectedPortId) ?? null);
-	const selectedChip = $derived(selectedPort ? chipLabel(selectedPort.info) : '');
-	const selectedVidPid = $derived(selectedPort ? vidPid(selectedPort.info) : '');
-	const isConnected = $derived(connectedPortId !== null && connectedPortId === selectedPortId);
-
-	function formatId(value?: number) {
-		return value === undefined ? '----' : value.toString(16).padStart(4, '0').toUpperCase();
+	function addDevice() {
+		void globalManager.addDevice();
 	}
 
-	function vidPid(info: SerialPortInfo) {
-		return `${formatId(info.usbVendorId)}:${formatId(info.usbProductId)}`;
+	function connectDevice() {
+		void globalManager.connectDevice();
 	}
 
-	function chipLabel(info: SerialPortInfo) {
-		if (info.usbVendorId === undefined) return 'USB Serial Device';
-		return USB_CHIPS[vidPid(info).toLowerCase()] ?? 'USB Serial Device';
+	function disconnectDevice() {
+		void globalManager.disconnectDevice();
 	}
-
-	function createEntry(port: SerialPort): PortEntry {
-		portSequence += 1;
-		return {
-			id: `serial-port-${portSequence}`,
-			name: `Device ${portSequence}`,
-			port,
-			info: port.getInfo()
-		};
-	}
-
-	async function refreshPorts() {
-		if (!serial) return;
-		try {
-			const granted = await serial.getPorts();
-			const next = [...ports];
-			for (const port of granted) {
-				if (!next.some((entry) => entry.port === port)) next.push(createEntry(port));
-			}
-			ports = next;
-			if (!selectedPortId && ports.length > 0) selectedPortId = ports[0].id;
-		} catch {
-			errorMessage = 'Could not list previously authorized serial ports.';
-		}
-	}
-
-	async function addDevice() {
-		if (!serial || requesting) return;
-		requesting = true;
-		errorMessage = null;
-		try {
-			const port = await serial.requestPort();
-			const existing = ports.find((entry) => entry.port === port);
-			const entry = existing ?? createEntry(port);
-			if (!existing) ports = [...ports, entry];
-			selectedPortId = entry.id;
-		} catch (error) {
-			if (!(error instanceof DOMException && error.name === 'NotFoundError')) {
-				errorMessage = error instanceof Error ? error.message : 'Could not access the serial port.';
-			}
-		} finally {
-			requesting = false;
-		}
-	}
-
-	async function connectDevice() {
-		const entry = selectedPort;
-		if (!entry || !serial || connectionState !== 'idle') return;
-		errorMessage = null;
-		if (connectedPortId) await disconnectDevice();
-		connectionState = 'connecting';
-		try {
-			await entry.port.open({ baudRate: SERIAL_BAUD_RATE });
-			connectedPortId = entry.id;
-			connectionState = 'connected';
-		} catch (error) {
-			connectionState = 'idle';
-			errorMessage = error instanceof Error ? error.message : 'Could not open the serial port.';
-		}
-	}
-
-	async function disconnectDevice() {
-		const entry = ports.find((item) => item.id === connectedPortId);
-		if (!entry) {
-			connectedPortId = null;
-			connectionState = 'idle';
-			return;
-		}
-		connectionState = 'disconnecting';
-		try {
-			await entry.port.close();
-		} catch {
-			errorMessage = null;
-		}
-		connectedPortId = null;
-		connectionState = 'idle';
-	}
-
-	function handleSerialConnect() {
-		void refreshPorts();
-	}
-
-	function handleSerialDisconnect(event: Event) {
-		const port = (event as SerialConnectionEvent).port;
-		if (!port) return;
-		const entry = ports.find((item) => item.port === port);
-		if (!entry) return;
-		if (connectedPortId === entry.id) {
-			connectedPortId = null;
-			connectionState = 'idle';
-		}
-		ports = ports.filter((item) => item.port !== port);
-		if (selectedPortId === entry.id) selectedPortId = ports[0]?.id ?? null;
-	}
-
-	onMount(() => {
-		const serialApi = (navigator as Navigator & { serial?: Serial }).serial;
-		if (!serialApi) {
-			supported = false;
-			return;
-		}
-		serial = serialApi;
-		supported = true;
-		void refreshPorts();
-		serialApi.addEventListener('connect', handleSerialConnect);
-		serialApi.addEventListener('disconnect', handleSerialDisconnect);
-		return () => {
-			serialApi.removeEventListener('connect', handleSerialConnect);
-			serialApi.removeEventListener('disconnect', handleSerialDisconnect);
-			const entry = ports.find((item) => item.id === connectedPortId);
-			void entry?.port.close().catch(() => {});
-		};
-	});
 </script>
 
 <div id="devices" class="flex flex-col items-center justify-center p-4">
@@ -280,10 +122,7 @@
 							type="button"
 							role="radio"
 							aria-checked={isSelected}
-							onclick={() => {
-								selectedPortId = entry.id;
-								errorMessage = null;
-							}}
+							onclick={() => globalManager.selectPort(entry.id)}
 							class="flex w-full flex-col gap-3 rounded-2xl border p-4 text-left transition-colors {isSelected
 								? 'border-emerald-600 bg-emerald-50/60'
 								: 'border-slate-200/80 bg-slate-50 hover:border-slate-300 hover:bg-slate-100'}"
@@ -300,7 +139,7 @@
 									<span class="flex min-w-0 flex-col">
 										<span class="truncate text-sm font-bold text-slate-900">{entry.name}</span>
 										<span class="truncate font-mono text-[11px] text-slate-500">
-											{chipLabel(entry.info)}
+											{entry.chip}
 										</span>
 									</span>
 								</div>
@@ -313,7 +152,7 @@
 								</div>
 								<div class="flex min-w-0 items-center gap-1.5 text-slate-500">
 									<CircuitBoard class="h-3.5 w-3.5 shrink-0 text-slate-400" />
-									<span class="font-mono">{vidPid(entry.info)}</span>
+									<span class="font-mono">{entry.vidPid}</span>
 								</div>
 							</dl>
 
@@ -327,7 +166,7 @@
 								>
 									<PlugZap class="h-3.5 w-3.5 text-slate-400" />
 									<span class="font-mono">
-										{isPortConnected ? `${SERIAL_BAUD_RATE} baud` : 'Not connected'}
+										{isPortConnected ? `${baudRate} baud` : 'Not connected'}
 									</span>
 								</span>
 								<span
