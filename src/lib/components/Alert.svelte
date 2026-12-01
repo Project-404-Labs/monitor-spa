@@ -8,8 +8,7 @@ let buzzerActive = $state(false);
 let browserAudioEnabled = $state(false);
 let alertPattern = $state<AlertPattern>('intermittent');
 let gasRuleEnabled = $state(true);
-let temperatureRuleEnabled = $state(true);
-let soilRuleEnabled = $state(false);
+let soilRuleEnabled = $state(true);
 let audioContext: AudioContext | undefined;
 let activeOscillator: OscillatorNode | undefined;
 
@@ -153,20 +152,6 @@ onMount(() => () => {
                     </span>
                     <span class="relative ml-2 inline-flex shrink-0 items-center">
                         <input type="checkbox" bind:checked={gasRuleEnabled} class="peer sr-only" />
-                        <span class="relative h-5 w-9 rounded-full bg-slate-300 transition-colors after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:content-[''] peer-checked:bg-emerald-600 peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-600"></span>
-                    </span>
-                </label>
-
-                <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-2.5 transition-colors hover:border-slate-200">
-                    <span class="flex min-w-0 items-center gap-2.5">
-                        <span class="h-2 w-2 shrink-0 rounded-full bg-orange-500"></span>
-                        <span class="min-w-0">
-                            <span class="block truncate text-xs font-semibold text-slate-800">Temperature & Humidity Sensor</span>
-                            <span class="text-[11px] text-slate-500">Triggers when temperature &gt; <span class="font-mono font-semibold text-slate-700">32.0°C</span></span>
-                        </span>
-                    </span>
-                    <span class="relative ml-2 inline-flex shrink-0 items-center">
-                        <input type="checkbox" bind:checked={temperatureRuleEnabled} class="peer sr-only" />
                         <span class="relative h-5 w-9 rounded-full bg-slate-300 transition-colors after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform after:content-[''] peer-checked:bg-emerald-600 peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-600"></span>
                     </span>
                 </label>
