@@ -38,6 +38,8 @@ export type ConnectionState = 'idle' | 'connecting' | 'connected' | 'disconnecti
 
 export type AlertPattern = 'continuous' | 'intermittent' | 'rapid';
 
+export type PinStatus = 'idle' | 'pending' | 'authorised' | 'unauthorised';
+
 export type SensorPacket = {
 	mq2: number;
 	rh: number;
@@ -120,6 +122,12 @@ function isSensorPacket(value: unknown): value is SensorPacket {
 	);
 }
 
+function isPinStatusPacket(value: unknown): value is { PIN_STATUS: 'AUTHORISED' | 'UNAUTHORISED' } {
+	if (!value || typeof value !== 'object') return false;
+	const status = (value as Record<string, unknown>).PIN_STATUS;
+	return status === 'AUTHORISED' || status === 'UNAUTHORISED';
+}
+
 function calculateDewPoint(temperature: number, humidity: number): number {
 	const clampedHumidity = Math.min(100, Math.max(0.01, humidity));
 	const a = 17.62;
@@ -198,6 +206,7 @@ export class GlobalManager {
 	#alertPattern = $state<AlertPattern>('intermittent');
 	#gasRuleEnabled = $state(true);
 	#soilRuleEnabled = $state(true);
+	#pinStatus = $state<PinStatus>('idle');
 
 	#handleSerialConnect = (): void => {
 		void this.refreshPorts();
@@ -215,6 +224,7 @@ export class GlobalManager {
 			this.#parser = null;
 			this.#releaseWriter();
 			this.#connectedPortId = null;
+			this.#pinStatus = 'idle';
 			this.#connectionState = 'idle';
 		}
 
@@ -366,6 +376,10 @@ export class GlobalManager {
 		return this.#browserAudioEnabled;
 	}
 
+	get pinStatus(): PinStatus {
+		return this.#pinStatus;
+	}
+
 	get alertPattern(): AlertPattern {
 		return this.#alertPattern;
 	}
@@ -472,6 +486,7 @@ export class GlobalManager {
 			await entry.port.open({ baudRate: SERIAL_BAUD_RATE });
 			this.#writer = entry.port.writable?.getWriter();
 			this.#connectedPortId = entry.id;
+			this.#pinStatus = 'idle';
 			this.#connectionState = 'connected';
 			this.#queueCommand({ BUZZ: 'OFF' });
 
@@ -510,6 +525,7 @@ export class GlobalManager {
 				error instanceof Error ? error.message : 'Could not close the serial port.';
 		}
 		this.#connectedPortId = null;
+		this.#pinStatus = 'idle';
 		this.#connectionState = 'idle';
 	}
 
@@ -547,6 +563,12 @@ export class GlobalManager {
 
 	pulseDeviceBuzzer(durationSeconds?: number): void {
 		this.#deviceBuzzer.pulse(durationSeconds);
+	}
+
+	sendPin(pin: number): void {
+		if (!Number.isSafeInteger(pin)) return;
+		this.#pinStatus = 'pending';
+		this.#queueCommand({ PIN: pin });
 	}
 
 	setGasRuleEnabled(value: boolean): void {
@@ -598,6 +620,11 @@ export class GlobalManager {
 	}
 
 	#storePacket(packet: unknown): void {
+		if (isPinStatusPacket(packet)) {
+			this.#pinStatus = packet.PIN_STATUS === 'AUTHORISED' ? 'authorised' : 'unauthorised';
+			return;
+		}
+
 		if (!isSensorPacket(packet)) {
 			console.warn('Ignored sensor packet with unexpected shape:', packet);
 			return;

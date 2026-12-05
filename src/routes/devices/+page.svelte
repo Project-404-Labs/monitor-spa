@@ -24,6 +24,9 @@
 	const selectedVidPid = $derived(globalManager.selectedVidPid);
 	const isConnected = $derived(globalManager.isConnected);
 	const baudRate = $derived(globalManager.baudRate);
+	const pinStatus = $derived(globalManager.pinStatus);
+	let pin = $state('');
+	const pinValid = $derived(/^\d+$/.test(pin) && Number.isSafeInteger(Number(pin)));
 
 	function addDevice() {
 		void globalManager.addDevice();
@@ -35,6 +38,12 @@
 
 	function disconnectDevice() {
 		void globalManager.disconnectDevice();
+	}
+
+	function sendPin() {
+		if (!pinValid) return;
+		globalManager.sendPin(Number(pin));
+		pin = '';
 	}
 </script>
 
@@ -256,11 +265,59 @@
 					</dl>
 
 					{#if isConnected}
+						<div class="mt-4 flex flex-col gap-1.5">
+							<div class="flex items-center justify-between gap-2">
+								<label for="device-pin" class="text-[11px] font-semibold text-slate-600">
+									User PIN
+								</label>
+								<span
+									class="text-[11px] font-semibold {pinStatus === 'authorised'
+										? 'text-emerald-700'
+										: pinStatus === 'unauthorised'
+											? 'text-red-600'
+											: pinStatus === 'pending'
+												? 'text-amber-600'
+												: 'text-slate-400'}"
+								>
+									{#if pinStatus === 'authorised'}
+										Authorised
+									{:else if pinStatus === 'unauthorised'}
+										Unauthorised
+									{:else if pinStatus === 'pending'}
+										Waiting…
+									{:else}
+										Not verified
+									{/if}
+								</span>
+							</div>
+							<div class="flex gap-2">
+								<input
+									id="device-pin"
+									type="text"
+									inputmode="numeric"
+									autocomplete="one-time-code"
+									placeholder="Enter PIN"
+									bind:value={pin}
+									onkeydown={(event) => {
+										if (event.key === 'Enter') sendPin();
+									}}
+									class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 font-mono text-xs text-slate-800 transition-colors outline-none placeholder:font-sans placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+								/>
+								<button
+									type="button"
+									onclick={sendPin}
+									disabled={!pinValid}
+									class="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
+								>
+									Send
+								</button>
+							</div>
+						</div>
 						<button
 							type="button"
 							onclick={disconnectDevice}
 							disabled={connectionState !== 'connected'}
-							class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+							class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
 						>
 							<Unplug class="h-4 w-4" />
 							Disconnect
