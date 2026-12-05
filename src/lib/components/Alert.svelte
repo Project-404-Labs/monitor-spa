@@ -12,6 +12,7 @@
 	const gasAlertActive = $derived(globalManager.gasAlertActive);
 	const soilAlertActive = $derived(globalManager.soilAlertActive);
 	const anyAlertActive = $derived(globalManager.anyAlertActive);
+	const deviceConnected = $derived(globalManager.connectedPortId !== null);
 
 	function setBrowserAudioEnabled(enabled: boolean) {
 		globalManager.setBrowserAudioEnabled(enabled);
@@ -20,12 +21,13 @@
 	}
 
 	async function triggerTestBeep() {
-		if (!browserAudioEnabled) return;
-		await browserAudio.playTestBeep();
+		if (deviceConnected) globalManager.pulseDeviceBuzzer();
+		if (browserAudioEnabled) await browserAudio.playTestBeep();
 	}
 
 	function silenceAndReset() {
 		globalManager.setBuzzerActive(false);
+		globalManager.stopDeviceBuzzer();
 		browserAudio.stop();
 	}
 </script>
@@ -98,7 +100,7 @@
 					<button
 						type="button"
 						onclick={triggerTestBeep}
-						disabled={!browserAudioEnabled}
+						disabled={!browserAudioEnabled && !deviceConnected}
 						class="inline-flex min-w-40 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
 					>
 						<AudioLines class="h-4 w-4" />

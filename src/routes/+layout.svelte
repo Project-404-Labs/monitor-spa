@@ -12,10 +12,19 @@
 		globalManager.browserAudioEnabled &&
 			(globalManager.buzzerActive || globalManager.anyAlertActive)
 	);
+	const deviceAlarmActive = $derived(
+		globalManager.connectedPortId !== null &&
+			(globalManager.buzzerActive || globalManager.anyAlertActive)
+	);
 
 	$effect(() => {
 		if (alarmActive) void browserAudio.start(globalManager.alertPattern);
 		else browserAudio.stop();
+	});
+
+	$effect(() => {
+		if (deviceAlarmActive) globalManager.startDeviceBuzzer(globalManager.alertPattern);
+		else globalManager.stopDeviceBuzzer();
 	});
 
 	onMount(() => {

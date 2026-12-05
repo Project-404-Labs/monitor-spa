@@ -1,3 +1,4 @@
+import { DeviceBuzzer, type DeviceCommand } from './DeviceBuzzer';
 import { NdjsonParser } from './NdjsonParser';
 
 export type SerialPortInfo = {
@@ -7,6 +8,7 @@ export type SerialPortInfo = {
 
 export type SerialPort = {
 	readonly readable: ReadableStream<BufferSource> | null;
+	readonly writable: WritableStream<BufferSource> | null;
 	open(options: { baudRate: number }): Promise<void>;
 	close(): Promise<void>;
 	getInfo(): SerialPortInfo;
@@ -95,6 +97,7 @@ const ROLLUP_INTERVALS = [1, 60, 300, 600] as const;
 const ROLLUP_RETENTION = 144;
 const CHART_POINTS = 50;
 const MS_PER_SECOND = 1_000;
+const TEXT_ENCODER = new TextEncoder();
 
 function formatId(value?: number): string {
 	return value === undefined ? '----' : value.toString(16).padStart(4, '0').toUpperCase();
@@ -158,6 +161,9 @@ function calculateFeelsLike(temperature: number, humidity: number): number {
 export class GlobalManager {
 	#serial: Serial | undefined;
 	#parser: NdjsonParser<unknown> | null = null;
+	#writer: WritableStreamDefaultWriter<BufferSource> | undefined;
+	#writeQueue: Promise<void> = Promise.resolve();
+	#deviceBuzzer = new DeviceBuzzer((command) => this.#queueCommand(command));
 	#portSequence = 0;
 	#initialized = false;
 
@@ -204,8 +210,10 @@ export class GlobalManager {
 		if (!entry) return;
 
 		if (this.#connectedPortId === entry.id) {
+			this.#deviceBuzzer.reset();
 			void this.#parser?.stop();
 			this.#parser = null;
+			this.#releaseWriter();
 			this.#connectedPortId = null;
 			this.#connectionState = 'idle';
 		}
@@ -462,8 +470,10 @@ export class GlobalManager {
 		this.#connectionState = 'connecting';
 		try {
 			await entry.port.open({ baudRate: SERIAL_BAUD_RATE });
+			this.#writer = entry.port.writable?.getWriter();
 			this.#connectedPortId = entry.id;
 			this.#connectionState = 'connected';
+			this.#queueCommand({ BUZZ: 'OFF' });
 
 			if (entry.port.readable) {
 				this.#parser = new NdjsonParser<unknown>();
@@ -488,6 +498,9 @@ export class GlobalManager {
 	async disconnectDevice(): Promise<void> {
 		this.#connectionState = 'disconnecting';
 		try {
+			this.#deviceBuzzer.stop();
+			await this.#writeQueue;
+			this.#releaseWriter();
 			await this.#parser?.stop();
 			this.#parser = null;
 			const entry = this.#ports.find((item) => item.id === this.#connectedPortId);
@@ -524,6 +537,18 @@ export class GlobalManager {
 		this.#alertPattern = value;
 	}
 
+	startDeviceBuzzer(pattern: AlertPattern): void {
+		this.#deviceBuzzer.start(pattern);
+	}
+
+	stopDeviceBuzzer(): void {
+		this.#deviceBuzzer.stop();
+	}
+
+	pulseDeviceBuzzer(durationSeconds?: number): void {
+		this.#deviceBuzzer.pulse(durationSeconds);
+	}
+
 	setGasRuleEnabled(value: boolean): void {
 		this.#gasRuleEnabled = value;
 	}
@@ -534,6 +559,29 @@ export class GlobalManager {
 
 	setChartInterval(value: ChartInterval): void {
 		this.#chartInterval = value;
+	}
+
+	#queueCommand(command: DeviceCommand): void {
+		this.#writeQueue = this.#writeQueue
+			.then(async () => {
+				const writer = this.#writer;
+				if (!writer) return;
+				await writer.write(TEXT_ENCODER.encode(`${JSON.stringify(command)}\n`));
+			})
+			.catch((error) => {
+				this.#errorMessage =
+					error instanceof Error ? error.message : 'Could not send a command to the device.';
+			});
+	}
+
+	#releaseWriter(): void {
+		const writer = this.#writer;
+		this.#writer = undefined;
+		try {
+			writer?.releaseLock();
+		} catch {
+			// The stream is already closed or errored.
+		}
 	}
 
 	#createEntry(port: SerialPort): PortEntry {
