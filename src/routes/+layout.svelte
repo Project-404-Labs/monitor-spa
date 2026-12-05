@@ -3,13 +3,27 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import Topbar from '#lib/components/Topbar.svelte';
-	import { globalManager } from '#lib';
+	import { browserAudio, globalManager } from '#lib';
 	import type { LayoutProps } from './$types';
 	import { onNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 
+	const alarmActive = $derived(
+		globalManager.browserAudioEnabled &&
+			(globalManager.buzzerActive || globalManager.anyAlertActive)
+	);
+
+	$effect(() => {
+		if (alarmActive) void browserAudio.start(globalManager.alertPattern);
+		else browserAudio.stop();
+	});
+
 	onMount(() => {
 		globalManager.init();
+
+		return () => {
+			void browserAudio.dispose();
+		};
 	});
 
 	onNavigate((navigation) => {

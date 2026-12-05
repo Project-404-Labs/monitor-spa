@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { AudioLines, BellOff, Bell, Headphones } from '@lucide/svelte';
-	import { globalManager, type AlertPattern } from '#lib';
+	import { browserAudio, globalManager, type AlertPattern } from '#lib';
 
 	const buzzerActive = $derived(globalManager.buzzerActive);
 	const browserAudioEnabled = $derived(globalManager.browserAudioEnabled);
@@ -14,64 +13,21 @@
 	const soilAlertActive = $derived(globalManager.soilAlertActive);
 	const anyAlertActive = $derived(globalManager.anyAlertActive);
 
-	let audioContext: AudioContext | undefined;
-	let activeOscillator: OscillatorNode | undefined;
-
-	function stopBrowserAudio() {
-		if (!activeOscillator) return;
-
-		try {
-			activeOscillator.stop();
-		} catch {
-			// what is there to catch?
-		}
-		activeOscillator.disconnect();
-		activeOscillator = undefined;
-	}
-
 	function setBrowserAudioEnabled(enabled: boolean) {
 		globalManager.setBrowserAudioEnabled(enabled);
-		if (!enabled) stopBrowserAudio();
+		if (enabled) void browserAudio.unlock();
+		else browserAudio.stop();
 	}
 
 	async function triggerTestBeep() {
 		if (!browserAudioEnabled) return;
-
-		audioContext ??= new AudioContext();
-		if (audioContext.state === 'suspended') await audioContext.resume();
-
-		stopBrowserAudio();
-
-		const oscillator = audioContext.createOscillator();
-		const gain = audioContext.createGain();
-		const now = audioContext.currentTime;
-
-		oscillator.type = 'sine';
-		oscillator.frequency.value = 880;
-		gain.gain.setValueAtTime(0.0001, now);
-		gain.gain.exponentialRampToValueAtTime(0.15, now + 0.02);
-		gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-		oscillator.connect(gain);
-		gain.connect(audioContext.destination);
-		activeOscillator = oscillator;
-		oscillator.onended = () => {
-			oscillator.disconnect();
-			gain.disconnect();
-			if (activeOscillator === oscillator) activeOscillator = undefined;
-		};
-		oscillator.start(now);
-		oscillator.stop(now + 0.24);
+		await browserAudio.playTestBeep();
 	}
 
 	function silenceAndReset() {
 		globalManager.setBuzzerActive(false);
-		stopBrowserAudio();
+		browserAudio.stop();
 	}
-
-	onMount(() => () => {
-		stopBrowserAudio();
-		void audioContext?.close();
-	});
 </script>
 
 <div id="alert" class="flex flex-col items-center justify-center p-4">
